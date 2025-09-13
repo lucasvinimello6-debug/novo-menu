@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Estilo PS1</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-color: #1a1a2e; /* Cor de fallback caso a imagem não carregue */
+            color: #e0e0e0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        /* Imagem de fundo controlada via elemento <img> */
+        #background-img {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: -2;
+        }
+
+
+        /* Sobreposição para melhorar a leitura do texto */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 20, 0.4);
+            z-index: -1;
+        }
+
+        .menu-container {
+            width: 90%;
+            max-width: 600px;
+            background-color: rgba(20, 20, 40, 0.85);
+            border: 4px solid #4a4a8a;
+            box-shadow: 
+                inset 0 0 15px rgba(0, 0, 0, 0.7),
+                0 0 20px rgba(74, 74, 138, 0.5);
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .game-title {
+            font-size: 2.5rem;
+            color: #ffcc00;
+            text-shadow: 3px 3px 0 #c00, 5px 5px 0 #000;
+            margin-bottom: 2.5rem;
+            animation: flicker 1.5s infinite alternate;
+        }
+        
+        @keyframes flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                text-shadow:
+                    3px 3px 0 #c00, 
+                    5px 5px 0 #000;
+            }
+            20%, 24%, 55% {
+                text-shadow: none;
+            }
+        }
+
+
+        .menu-options ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: inline-block;
+        }
+
+        .menu-options li {
+            font-size: 1.5rem;
+            margin: 1rem 0;
+            cursor: pointer;
+            position: relative;
+            padding-left: 40px; /* Espaço para o seletor */
+            transition: color 0.2s;
+            text-align: left;
+        }
+        
+        .menu-options li:hover,
+        .menu-options li.selected {
+            color: #ffcc00;
+        }
+
+        .menu-options li .selector {
+            display: none;
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 12px solid transparent;
+            border-bottom: 12px solid transparent;
+            border-left: 20px solid #ffcc00;
+        }
+
+        .menu-options li.selected .selector {
+            display: block;
+        }
+
+        /* Tela de Seleção de Camisetas */
+        .shirt-selection {
+            padding: 1.5rem;
+        }
+
+        .shirt-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .shirt-item {
+            border: 4px solid #4a4a8a;
+            background-color: #1a1a2e;
+            cursor: pointer;
+            transition: all 0.2s;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .shirt-item:hover,
+        .shirt-item.selected {
+            border-color: #ffcc00;
+            transform: scale(1.1);
+            box-shadow: 0 0 15px #ffcc00;
+        }
+
+        .shirt-item img {
+            width: 80%;
+            height: 80%;
+            object-fit: contain;
+        }
+
+        .back-button {
+            display: inline-block;
+            background: #c00;
+            color: #fff;
+            padding: 0.8rem 1.5rem;
+            border: 3px solid #000;
+            text-shadow: 2px 2px 0 #000;
+            margin-top: 2rem; /* Aumentado para mais espaço */
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .back-button:hover {
+            background: #e02222;
+        }
+
+        /* Estilos do Carrossel no Modal */
+        .carousel-slide {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.7s ease-in-out;
+            pointer-events: none;
+        }
+        .carousel-slide.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .carousel-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 2.5rem; /* Reduzido */
+            color: rgba(255, 255, 255, 0.7); /* Ligeiramente transparente */
+            cursor: pointer;
+            z-index: 60;
+            text-shadow: 2px 2px 4px #000;
+            padding: 0.5rem; /* Reduzido */
+            transition: color 0.2s;
+        }
+        .carousel-arrow:hover {
+            color: #ffcc00;
+        }
+        /* Posição em telemóveis (dentro da imagem) */
+        #prev-slide { left: 0.5rem; }
+        #next-slide { right: 0.5rem; }
+
+        /* Posição em ecrãs maiores (fora da imagem) */
+        @media (min-width: 768px) {
+            #prev-slide { left: -3.5rem; }
+            #next-slide { right: -3.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <img id="background-img" alt="Fundo estático">
+    <div id="notification-box" class="notification hidden"></div>
+
+    <!-- Menu Principal -->
+    <div id="main-menu" class="menu-container">
+        <h1 class="game-title">CAMISETAS JETWEAR</h1>
+        <nav class="menu-options">
+            <ul id="menu-list">
+                <li data-action="shirts"><span class="selector"></span>ESCOLHER CAMISETA</li>
+                <li data-action="options"><span class="selector"></span>OPÇÕES</li>
+                <li data-action="exit"><span class="selector"></span>SAIR</li>
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Tela de Escolha de Camisetas -->
+    <div id="shirt-menu" class="menu-container shirt-selection hidden">
+        <h2 class="text-2xl text-yellow-400 mb-4">ESCOLHA SUA CAMISETA</h2>
+        <div class="shirt-grid" id="shirt-grid"></div>
+        <button id="back-button" class="back-button">VOLTAR</button>
+    </div>
+
+    <!-- Tela de Opções -->
+    <div id="options-menu" class="menu-container hidden">
+        <h2 class="text-2xl text-yellow-400 mb-6">INFORMAÇÕES</h2>
+        <div class="text-left text-lg leading-loose" style="font-size: 1rem; line-height: 2;">
+            <p class="mb-4">* Parcele em até 6x sem juros</p>
+            <p class="mb-4">* Frete grátis para ES, MG, RJ, SP</p>
+            <p>* Primeira troca grátis</p>
+        </div>
+        <button id="options-back-button" class="back-button">VOLTAR</button>
+    </div>
+
+    <!-- Modal com Carrossel -->
+    <div id="image-modal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex flex-col justify-center items-center z-50 p-4">
+        <span id="modal-close" class="absolute top-5 right-8 text-white text-5xl font-bold cursor-pointer hover:text-yellow-400 transition-colors z-50">&times;</span>
+
+        <!-- Container para Carrossel e Setas (COM PROPORÇÃO FIXA) -->
+        <div class="relative w-full max-w-lg aspect-[3/4] flex items-center justify-center mx-auto">
+            <div id="carousel-container" class="relative w-full h-full">
+                <!-- Slides serão inseridos aqui -->
+            </div>
+            
+            <!-- Caixa Preta de Notificação -->
+            <div id="black-box-notification" class="hidden absolute inset-0 bg-black flex flex-col justify-center items-center p-4">
+                 <p class="text-2xl md:text-3xl text-yellow-400 text-center" style="text-shadow: 2px 2px 0 #000;">GARANTA JÁ A SUA CAMISETA</p>
+                 <svg class="w-12 h-12 md:w-16 md:h-16 mx-auto mt-4 text-yellow-400 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+            </div>
+
+            <div id="prev-slide" class="carousel-arrow">&lt;</div>
+            <div id="next-slide" class="carousel-arrow">&gt;</div>
+        </div>
+        
+        <!-- Botão de confirmação -->
+        <button id="confirm-button" class="back-button mt-4 z-50">CONFIRMAR</button>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const bgImage = document.getElementById('background-img');
+            const mainMenu = document.getElementById('main-menu');
+            const shirtMenu = document.getElementById('shirt-menu');
+            const optionsMenu = document.getElementById('options-menu');
+            const menuList = document.getElementById('menu-list');
+            const menuItems = menuList.querySelectorAll('li');
+            const backButton = document.getElementById('back-button');
+            const optionsBackButton = document.getElementById('options-back-button');
+            const shirtGrid = document.getElementById('shirt-grid');
+            const notificationBox = document.getElementById('notification-box');
+            
+            // Elementos do Modal
+            const imageModal = document.getElementById('image-modal');
+            const modalClose = document.getElementById('modal-close');
+            const carouselContainer = document.getElementById('carousel-container');
+            const prevSlideBtn = document.getElementById('prev-slide');
+            const nextSlideBtn = document.getElementById('next-slide');
+            const blackBoxNotification = document.getElementById('black-box-notification');
+            const confirmButton = document.getElementById('confirm-button');
+
+            let currentSelection = 0;
+            let currentShirtSelection = 0;
+            let currentCarouselIndex = 0;
+            let carouselInterval = null;
+
+            // --- Lógica de Áudio ---
+            let audioReady = false;
+            const moveSynth = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.005, decay: 0.1, sustain: 0, release: 0.1 } }).toDestination();
+            const selectSynth = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.005, decay: 0.2, sustain: 0, release: 0.2 } }).toDestination();
+            const backSynth = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.005, decay: 0.2, sustain: 0, release: 0.2 } }).toDestination();
+            const successSynth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.005, decay: 0.1, sustain: 0.2, release: 0.2 } }).toDestination();
+            
+            async function initializeAudio() {
+                if (audioReady) return;
+                await Tone.start();
+                audioReady = true;
+                console.log("Contexto de áudio iniciado.");
+            }
+
+            function playSound(sound) {
+                if (!audioReady) return;
+                try {
+                    if (sound === 'move') moveSynth.triggerAttackRelease('C5', '8n');
+                    else if (sound === 'select') selectSynth.triggerAttackRelease('E5', '8n');
+                    else if (sound === 'back') backSynth.triggerAttackRelease('G4', '8n');
+                    else if (sound === 'success') {
+                        // Melodia de sucesso um pouco mais longa e elaborada
+                        const now = Tone.now();
+                        successSynth.triggerAttackRelease('C5', '8n', now);
+                        successSynth.triggerAttackRelease('E5', '8n', now + 0.15);
+                        successSynth.triggerAttackRelease('G5', '8n', now + 0.3);
+                        successSynth.triggerAttackRelease('C6', '4n', now + 0.45); // Nota final mais longa
+                    }
+                } catch (e) { console.error("Erro ao tocar som:", e); }
+            }
+
+            document.body.addEventListener('click', initializeAudio, { once: true });
+            document.body.addEventListener('keydown', initializeAudio, { once: true });
+
+
+            const shirtImages = [
+                'https://rsv-ink-images.ink.rsvcloud.com/images/product_v2/main_image/26382b40e9143d0e70837618d2a13c89.webp',
+                'https://rsv-ink-images.ink.rsvcloud.com/images/product_v2/main_image/ee05c79096eb4b206fbb1fc726175a83.webp',
+                'https://rsv-ink-images.ink.rsvcloud.com/images/product_sample_images/10c4b5bac566f29ba421a5d1d8d87265.png',
+                'https://rsv-ink-images.ink.rsvcloud.com/images/product_sample_images/3954eb56ef27c60d6afdf9125294176e.png',
+                'https://rsv-ink-images.ink.rsvcloud.com/images/product_v2/main_image/77d992a1ed93ed747e75d1ea10dfb4d9.webp',
+                'https://rsv-ink-images.ink.rsvcloud.com/images/product_v2/main_image/1987e04e952f4d4331113d62d7145e93.webp',
+                'https://rsv-ink-images.ink.rsvcloud.com/images/product_v2/main_image/258d86ba55f4ca856aa61d32d06ee809.webp',
+                'https://rsv-ink-images.ink.rsvcloud.com/images/product_v2/main_image/d9cfa00e09e6fce9b5649db3253ecaf4.webp',
+                'https://rsv-ink-images.ink.rsvcloud.com/images/product_v2/main_image/d82db9a6e19d934c1703bbc18d3cdb5c.webp'
+            ];
+            
+            function showNotification(message) {
+                notificationBox.textContent = message;
+                notificationBox.classList.remove('hidden');
+                setTimeout(() => notificationBox.classList.add('hidden'), 2500);
+            }
+
+            // --- Lógica do Carrossel ---
+            function showSlide(index) {
+                const slides = carouselContainer.querySelectorAll('.carousel-slide');
+                slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+            }
+
+            function nextSlide() {
+                currentCarouselIndex = (currentCarouselIndex + 1) % shirtImages.length;
+                showSlide(currentCarouselIndex);
+                playSound('move');
+            }
+
+            function prevSlide() {
+                currentCarouselIndex = (currentCarouselIndex - 1 + shirtImages.length) % shirtImages.length;
+                showSlide(currentCarouselIndex);
+                playSound('move');
+            }
+            
+            function startCarousel(startIndex = 0) {
+                currentCarouselIndex = startIndex;
+                carouselContainer.innerHTML = ''; // Limpa slides antigos
+                shirtImages.forEach(src => {
+                    const slide = document.createElement('div');
+                    slide.className = 'carousel-slide';
+                    slide.innerHTML = `<img src="${src}" alt="Camiseta">`;
+                    carouselContainer.appendChild(slide);
+                });
+                showSlide(currentCarouselIndex);
+                clearInterval(carouselInterval); // Limpa intervalo anterior
+                carouselInterval = setInterval(nextSlide, 3000); // Roda a cada 3 segundos
+            }
+            
+            function openModal(startIndex) {
+                playSound('select');
+                startCarousel(startIndex);
+                
+                // Reseta o estado do modal ao abrir
+                blackBoxNotification.classList.add('hidden');
+                carouselContainer.classList.remove('hidden');
+                prevSlideBtn.classList.remove('hidden');
+                nextSlideBtn.classList.remove('hidden');
+                confirmButton.classList.remove('hidden'); 
+                
+                imageModal.classList.remove('hidden');
+            }
+
+            function closeModal() {
+                playSound('back');
+                clearInterval(carouselInterval);
+                imageModal.classList.add('hidden');
+            }
+            
+            confirmButton.addEventListener('click', () => {
+                playSound('success'); // Som de felicidade!
+                clearInterval(carouselInterval); // Para a transição automática e o som
+                // Esconde carrossel e mostra a caixa preta de notificação
+                carouselContainer.classList.add('hidden');
+                prevSlideBtn.classList.add('hidden');
+                nextSlideBtn.classList.add('hidden');
+                confirmButton.classList.add('hidden');
+                blackBoxNotification.classList.remove('hidden');
+            });
+
+            prevSlideBtn.addEventListener('click', () => {
+                prevSlide();
+                clearInterval(carouselInterval);
+                carouselInterval = setInterval(nextSlide, 3000);
+            });
+            nextSlideBtn.addEventListener('click', () => {
+                nextSlide();
+                clearInterval(carouselInterval);
+                carouselInterval = setInterval(nextSlide, 3000);
+            });
+            modalClose.addEventListener('click', closeModal);
+
+
+            // --- Preenchimento da Grade e Lógica de Menus ---
+            const shirtItems = [];
+            shirtImages.forEach((imageUrl, index) => {
+                const item = document.createElement('div');
+                item.className = 'shirt-item';
+                item.innerHTML = `<img src="${imageUrl}" alt="Camiseta ${index + 1}">`;
+                item.addEventListener('click', () => openModal(index));
+                shirtGrid.appendChild(item);
+                shirtItems.push(item);
+            });
+            
+            function updateMenuSelection() {
+                menuItems.forEach((item, index) => {
+                    const wasSelected = item.classList.contains('selected');
+                    const isSelected = index === currentSelection;
+                    if(isSelected && !wasSelected) playSound('move');
+                    item.classList.toggle('selected', isSelected);
+                });
+            }
+            
+            function handleMenuAction() {
+                playSound('select');
+                const action = menuItems[currentSelection].dataset.action;
+                mainMenu.classList.add('hidden');
+                if (action === 'shirts') shirtMenu.classList.remove('hidden');
+                else if (action === 'options') optionsMenu.classList.remove('hidden');
+                else if (action === 'exit') {
+                    showNotification('Saindo!');
+                    mainMenu.classList.remove('hidden');
+                }
+            }
+            
+            menuItems.forEach((item, index) => {
+                item.addEventListener('mouseenter', () => { currentSelection = index; updateMenuSelection(); });
+                item.addEventListener('click', handleMenuAction);
+            });
+
+            function goBackToMain() {
+                playSound('back');
+                shirtMenu.classList.add('hidden');
+                optionsMenu.classList.add('hidden');
+                mainMenu.classList.remove('hidden');
+                currentSelection = 0;
+                updateMenuSelection();
+            }
+
+            backButton.addEventListener('click', goBackToMain);
+            optionsBackButton.addEventListener('click', goBackToMain);
+
+            // --- Controles de Teclado ---
+            window.addEventListener('keydown', (e) => {
+                if (!imageModal.classList.contains('hidden')) {
+                    if (e.key === 'Escape') closeModal();
+                    if (e.key === 'ArrowRight') nextSlideBtn.click();
+                    if (e.key === 'ArrowLeft') prevSlideBtn.click();
+                    return;
+                }
+                
+                if (!mainMenu.classList.contains('hidden')) {
+                    if (e.key === 'ArrowDown') currentSelection = (currentSelection + 1) % menuItems.length;
+                    if (e.key === 'ArrowUp') currentSelection = (currentSelection - 1 + menuItems.length) % menuItems.length;
+                    if (e.key === 'Enter') handleMenuAction();
+                    updateMenuSelection();
+                } else {
+                    if (e.key === 'Escape') goBackToMain();
+                }
+            });
+
+            // --- Início ---
+            const timestamp = new Date().getTime();
+            bgImage.src = `https://i.imgur.com/yoWVO7A.jpeg?t=${timestamp}`;
+            bgImage.onerror = () => { document.body.style.backgroundColor = '#c00'; };
+            updateMenuSelection();
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
